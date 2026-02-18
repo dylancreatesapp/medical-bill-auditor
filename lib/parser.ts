@@ -77,25 +77,15 @@ export async function parsePDFToText(buffer: Buffer): Promise<string> {
 
 /**
  * Extract text from image using Tesseract.js OCR
+ * Note: This is limited and may not work well for complex scanned documents
  */
-export async function parseImageToText(buffer: Buffer): Promise<string> {
-  try {
-    const Tesseract = require('tesseract.js');
-    const worker = await Tesseract.createWorker();
-    
-    // Convert buffer to base64 for Tesseract
-    const base64 = buffer.toString('base64');
-    const dataUrl = `data:image/png;base64,${base64}`;
-    
-    const result = await worker.recognize(dataUrl);
-    const text = result.data.text || '';
-    
-    await worker.terminate();
-    return text;
-  } catch (error) {
-    console.error('Image OCR error:', error);
-    throw new Error('Failed to extract text from image. Ensure the file is a valid image (JPG, PNG, etc).');
-  }
+export async function parseImageToText(_buffer: Buffer): Promise<string> {
+  // Tesseract.js doesn't work reliably in server-side Node.js
+  // Provide helpful guidance instead
+  throw new Error(
+    'Image OCR is not supported in this version. Please convert your image to PDF first using an online tool or your camera app, then upload the PDF. ' +
+    'Alternatively, you can crop the bill table and save as CSV directly.'
+  );
 }
 
 /**

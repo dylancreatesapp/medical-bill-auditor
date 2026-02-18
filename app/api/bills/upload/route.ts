@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { parseCSV, validateLineItem, parsePDFToText, parseImageToText } from '@/lib/parser';
+import { parseCSV, validateLineItem, parsePDFToText } from '@/lib/parser';
 
-function getFileType(filename: string): 'csv' | 'pdf' | 'image' | 'unknown' {
+function getFileType(filename: string): 'csv' | 'pdf' | 'unknown' {
   const ext = filename.toLowerCase().split('.').pop() || '';
   if (ext === 'csv') return 'csv';
   if (ext === 'pdf') return 'pdf';
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'tiff'].includes(ext)) return 'image';
   return 'unknown';
 }
 
@@ -25,9 +24,9 @@ export async function POST(request: NextRequest) {
     const filename = file.name;
     const fileType = getFileType(filename);
 
-    if (!['csv', 'pdf', 'image'].includes(fileType)) {
+    if (!['csv', 'pdf'].includes(fileType)) {
       return NextResponse.json(
-        { error: 'Unsupported file format. Supported formats: CSV, PDF, JPG, PNG, GIF, BMP, WEBP, TIFF' },
+        { error: 'Unsupported file format. Supported formats: CSV, PDF. For image scans, please convert to PDF using your phone camera app or an online converter.' },
         { status: 400 }
       );
     }
@@ -41,13 +40,14 @@ export async function POST(request: NextRequest) {
       if (fileType === 'csv') {
         content = buffer.toString('utf-8');
       } else if (fileType === 'pdf') {
+        console.log(`Extracting text from PDF: ${filename}`);
         content = await parsePDFToText(buffer);
-      } else if (fileType === 'image') {
-        content = await parseImageToText(buffer);
       }
     } catch (extractError) {
+      const errorMsg = extractError instanceof Error ? extractError.message : 'Failed to extract text from file';
+      console.error(`Text extraction failed for ${filename}:`, errorMsg);
       return NextResponse.json(
-        { error: extractError instanceof Error ? extractError.message : 'Failed to extract text from file' },
+        { error: errorMsg },
         { status: 400 }
       );
     }

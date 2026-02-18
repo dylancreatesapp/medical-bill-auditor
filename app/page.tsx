@@ -75,12 +75,12 @@ export default function Home() {
                 {file ? file.name : 'Choose or drag a file'}
               </div>
               <div className="text-gray-600 text-sm mb-4">
-                Supported: CSV, PDF, JPG, PNG, GIF, BMP
+                Supported: CSV, PDF (for images, convert to PDF first)
               </div>
               <input
                 type="file"
                 onChange={handleFileChange}
-                accept=".csv,.pdf,.jpg,.jpeg,.png,.gif,.bmp,.webp,.tiff"
+                accept=".csv,.pdf"
                 className="hidden"
               />
             </label>

@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Bill {
+  id              String   @id @default(cuid())
+  createdAt       DateTime @default(now())
+  filename        String
+  fileType        String   // "csv", "pdf", "manual"
+  encounterDate   DateTime?
+  notes           String?
+  lineItems       LineItem[]
+  findings        Finding[]
+
+  @@index([createdAt])
+}
+
+model LineItem {
+  id              String   @id @default(cuid())
+  billId          String
+  bill            Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  serviceDate     DateTime?
+  code            String   // CPT or HCPCS code
+  codeType        String   // "CPT" or "HCPCS" or "OTHER"
+  modifier        String?  // e.g., "LT", "RT", "26"
+  description     String?
+  units           Float    @default(1)
+  chargeCents     BigInt   // store in cents to avoid float precision issues
+  findings        Finding[]
+
+  @@index([billId])
+  @@index([code])
+}
+
+model RateTable {
+  id              String   @id @default(cuid())
+  name            String
+  region          String?  // e.g., "California", "National"
+  source          String?  // e.g., "CMS", "User Provided"
+  createdAt       DateTime @default(now())
+  entries         RateEntry[]
+
+  @@index([name])
+}
+
+model RateEntry {
+  id              String   @id @default(cuid())
+  rateTableId     String
+  rateTable       RateTable @relation(fields: [rateTableId], references: [id], onDelete: Cascade)
+  code            String
+  description     String?
+  minCents        BigInt
+  medianCents     BigInt
+  maxCents        BigInt
+  source          String?
+
+  @@index([rateTableId, code])
+}
+
+model Finding {
+  id                              String   @id @default(cuid())
+  billId                          String
+  bill                            Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  lineItemId                      String?
+  lineItem                        LineItem? @relation(fields: [lineItemId], references: [id], onDelete: SetNull)
+  type                            String   // "duplicate", "unbundling", "upcoding", "price_outlier"
+  severity                        String   // "low", "medium", "high"
+  score                           Float    // 0-100 suspicion/confidence score
+  title                           String
+  explanation                     String
+  suggestedScript                 String?
+  estimatedSavingsMinCents        BigInt?
+  estimatedSavingsMaxCents        BigInt?
+  createdAt                       DateTime @default(now())
+
+  @@index([billId])
+  @@index([type])
+}

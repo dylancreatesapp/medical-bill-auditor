@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-gray-50 text-gray-900 font-sans;
+}
+
+a {
+  @apply text-primary hover:underline;
+}
+
+button {
+  @apply font-medium transition-colors;
+}
+
+.container {
+  @apply max-w-6xl mx-auto px-4 py-6;
+}
+
+.card {
+  @apply bg-white rounded-lg shadow p-6;
+}
+
+.button {
+  @apply inline-block px-4 py-2 rounded font-medium text-white transition-colors;
+}
+
+.button-primary {
+  @apply button bg-primary hover:bg-blue-600;
+}
+
+.button-secondary {
+  @apply button bg-gray-700 hover:bg-gray-800;
+}
+
+.button-danger {
+  @apply button bg-danger hover:bg-red-600;
+}
+
+.input {
+  @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring focus:ring-primary focus:border-transparent;
+}
+
+.label {
+  @apply block text-sm font-medium text-gray-700 mb-1;
+}
+
+.error {
+  @apply text-danger text-sm;
+}
+
+.success {
+  @apply text-success text-sm;
+}
+
+.warning {
+  @apply text-warning text-sm;
+}
+
+.badge {
+  @apply inline-block px-2 py-1 rounded-full text-xs font-semibold;
+}
+
+.badge-danger {
+  @apply badge bg-red-100 text-danger;
+}
+
+.badge-warning {
+  @apply badge bg-yellow-100 text-warning;
+}
+
+.badge-success {
+  @apply badge bg-green-100 text-success;
+}

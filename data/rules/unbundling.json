@@ -1,0 +1,32 @@
+{
+  "groups": [
+    {
+      "id": "surgery-bundle",
+      "name": "Surgical Services",
+      "codes": ["99213", "99214", "99215", "20610", "20611"],
+      "description": "E&M codes commonly bundled with surgical procedures",
+      "rationale": "Pre-operative evaluation and management codes are often included in the surgical fee and should not be separately billed"
+    },
+    {
+      "id": "imaging-bundle",
+      "name": "Imaging Services",
+      "codes": ["70450", "70460", "70470", "75571", "75572"],
+      "description": "CT and MRI services commonly bundled with protocols",
+      "rationale": "Multiple imaging codes for the same body part or imaging protocol should be reviewed for unbundling"
+    },
+    {
+      "id": "lab-bundle",
+      "name": "Laboratory Services",
+      "codes": ["80053", "80056", "80061", "36415", "36416"],
+      "description": "Common lab panel bundlings",
+      "rationale": "Panel codes often include individual tests that should not be separately charged"
+    },
+    {
+      "id": "physical-therapy-bundle",
+      "name": "Physical Therapy",
+      "codes": ["97110", "97112", "97116", "97161", "97162"],
+      "description": "PT codes often bundled with initial evaluation",
+      "rationale": "Evaluation codes should not be billed again as treatment"
+    }
+  ]
+}

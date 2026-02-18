@@ -32,16 +32,17 @@ export function detectDuplicates(items: LineItem[]): DetectionFinding[] {
     if (duplicates.length > 1) {
       for (let i = 1; i < duplicates.length; i++) {
         const dup = duplicates[i];
+        const chargeDollars = Number(dup.chargeCents) / 100;
         findings.push({
           lineItemId: dup.id,
           type: 'duplicate',
           severity: 'high',
           score: 95,
           title: `Possible duplicate charge for ${dup.code}`,
-          explanation: `This line item (${dup.code}, ${dup.serviceDate?.toDateString()}, ${dup.units} unit(s), $${(dup.chargeCents / 100).toFixed(2)}) appears ${duplicates.length} times with identical attributes. This may be a billing error.`,
+          explanation: `This line item (${dup.code}, ${dup.serviceDate?.toDateString()}, ${dup.units} unit(s), $${chargeDollars.toFixed(2)}) appears ${duplicates.length} times with identical attributes. This may be a billing error.`,
           suggestedScript: `"I noticed this service was billed multiple times with identical details. Can you verify if this is a duplicate and remove the extra charges?"`,
-          estimatedSavingsMinCents: dup.chargeCents,
-          estimatedSavingsMaxCents: dup.chargeCents,
+          estimatedSavingsMinCents: Number(dup.chargeCents),
+          estimatedSavingsMaxCents: Number(dup.chargeCents),
         });
       }
     }
@@ -74,7 +75,11 @@ export function detectUnbundling(
     if (bundleCodes.length > 1) {
       // Multiple codes from same bundle appear on same bill
       const bundleItems = items.filter(i => bundleCodes.includes(i.code));
-      const totalCharge = bundleItems.reduce((sum, i) => sum + i.chargeCents, 0);
+      let totalCharge = BigInt(0);
+      for (const item of bundleItems) {
+        totalCharge += item.chargeCents;
+      }
+      const totalChargeNum = Number(totalCharge);
 
       for (const item of bundleItems) {
         findings.push({
@@ -83,10 +88,10 @@ export function detectUnbundling(
           severity: 'medium',
           score: 65,
           title: `Possible unbundling: ${bundle.name}`,
-          explanation: `Code ${item.code} appears on the same bill as other codes in the "${bundle.name}" bundle (${bundleCodes.join(', ')}). These services are typically packaged together. The total charge for this bundle is $${(totalCharge / 100).toFixed(2)}. Verify with your provider that unbundling is appropriate.`,
+          explanation: `Code ${item.code} appears on the same bill as other codes in the "${bundle.name}" bundle (${bundleCodes.join(', ')}). These services are typically packaged together. The total charge for this bundle is $${(totalChargeNum / 100).toFixed(2)}. Verify with your provider that unbundling is appropriate.`,
           suggestedScript: `"I see multiple codes related to ${bundle.name} billed separately. These services are typically bundled together. Can you explain why they're unbundled, or provide a bundled rate?"`,
-          estimatedSavingsMinCents: Math.round(totalCharge * 0.1), // 10% potential savings
-          estimatedSavingsMaxCents: Math.round(totalCharge * 0.3), // 30% potential savings
+          estimatedSavingsMinCents: Math.round(totalChargeNum * 0.1), // 10% potential savings
+          estimatedSavingsMaxCents: Math.round(totalChargeNum * 0.3), // 30% potential savings
         });
       }
     }
@@ -128,6 +133,7 @@ export function detectUpcoding(
         i => family.orderedCodes.indexOf(i.code) === maxIndex
       );
       if (highestItem) {
+        const chargeNum = Number(highestItem.chargeCents);
         findings.push({
           lineItemId: highestItem.id,
           type: 'upcoding',
@@ -136,8 +142,8 @@ export function detectUpcoding(
           title: `Possible upcoding: ${family.name}`,
           explanation: `Code ${highestItem.code} is the highest-level code in the ${family.name} family. Without supporting documentation (e.g., complexity factors, multiple components), this may be upcoding. Verify the charge is appropriate.`,
           suggestedScript: `"Code ${highestItem.code} seems to be the highest level in this family. Can you provide the clinical documentation supporting the use of this code instead of a lower level?"`,
-          estimatedSavingsMinCents: Math.round(highestItem.chargeCents * 0.15),
-          estimatedSavingsMaxCents: Math.round(highestItem.chargeCents * 0.4),
+          estimatedSavingsMinCents: Math.round(chargeNum * 0.15),
+          estimatedSavingsMaxCents: Math.round(chargeNum * 0.4),
         });
       }
     }
@@ -168,14 +174,16 @@ export function detectPriceOutliers(
     const rate = rateMap.get(item.code);
     if (!rate) continue; // No rate for this code
 
-    const chargePerUnit = item.chargeCents / item.units;
-    const maxAcceptable = Math.max(
-      rate.maxCents,
-      rate.medianCents * outlierThresholdMultiplier
+    const chargeNumCents = Number(item.chargeCents);
+    const chargePerUnitCents = chargeNumCents / item.units;
+    const maxAcceptableCents = Math.max(
+      Number(rate.maxCents),
+      Number(rate.medianCents) * outlierThresholdMultiplier
     );
 
-    if (chargePerUnit > maxAcceptable) {
-      const savings = Math.round((chargePerUnit - rate.medianCents) * item.units);
+    if (chargePerUnitCents > maxAcceptableCents) {
+      const savingsCents = Math.round((chargePerUnitCents - Number(rate.medianCents)) * item.units);
+      const maxDiff = Math.round((chargePerUnitCents - Number(rate.minCents)) * item.units);
 
       findings.push({
         lineItemId: item.id,
@@ -183,10 +191,10 @@ export function detectPriceOutliers(
         severity: 'high',
         score: 85,
         title: `Price outlier: ${item.code}`,
-        explanation: `Code ${item.code} is charged at $${(chargePerUnit / 100).toFixed(2)} per unit, which exceeds the reference maximum of $${(rate.maxCents / 100).toFixed(2)}. Fair market median is $${(rate.medianCents / 100).toFixed(2)}. Potential overcharge: $${(savings / 100).toFixed(2)}.`,
-        suggestedScript: `"I found that code ${item.code} is charged at $${(chargePerUnit / 100).toFixed(2)} per unit here, but the fair market rate is around $${(rate.medianCents / 100).toFixed(2)}. Can you adjust this to match the market rate or explain the difference?"`,
-        estimatedSavingsMinCents: Math.round((chargePerUnit - rate.medianCents) * item.units),
-        estimatedSavingsMaxCents: Math.round((chargePerUnit - rate.minCents) * item.units),
+        explanation: `Code ${item.code} is charged at $${(chargePerUnitCents / 100).toFixed(2)} per unit, which exceeds the reference maximum of $${(Number(rate.maxCents) / 100).toFixed(2)}. Fair market median is $${(Number(rate.medianCents) / 100).toFixed(2)}. Potential overcharge: $${(savingsCents / 100).toFixed(2)}.`,
+        suggestedScript: `"I found that code ${item.code} is charged at $${(chargePerUnitCents / 100).toFixed(2)} per unit here, but the fair market rate is around $${(Number(rate.medianCents) / 100).toFixed(2)}. Can you adjust this to match the market rate or explain the difference?"`,
+        estimatedSavingsMinCents: savingsCents,
+        estimatedSavingsMaxCents: maxDiff,
       });
     }
   }

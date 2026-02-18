@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { runDetectionEngine, DetectionFinding } from '@/lib/detection';
+import { runDetectionEngine } from '@/lib/detection';
 import { loadBundleRules, loadFamilyRules } from '@/lib/rules-loader';
 
 export async function POST(request: NextRequest) {
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get rate entries if rate table is specified
-    let rateEntries = [];
+    let rateEntries: any[] = [];
     if (rateTableId) {
       rateEntries = await prisma.rateEntry.findMany({
         where: { rateTableId },

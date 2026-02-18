@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { parseCSV } from '@/lib/parser';
 
 export async function GET(request: NextRequest) {
   try {

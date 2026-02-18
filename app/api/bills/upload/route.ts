@@ -2,14 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { parseCSV, validateLineItem } from '@/lib/parser';
 
-export const config = {
-  api: {
-    bodyParser: {
-      sizeLimit: '20mb',
-    },
-  },
-};
-
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -37,7 +29,7 @@ export async function POST(request: NextRequest) {
     const content = buffer.toString('utf-8');
 
     // Parse based on file type
-    let parsedItems = [];
+    let parsedItems: any[] = [];
     if (fileType === 'csv') {
       parsedItems = parseCSV(content);
     } else if (fileType === 'pdf') {

@@ -1,5 +1,3 @@
-import { LineItem } from '@prisma/client';
-
 export interface ParsedLineItem {
   serviceDate?: Date;
   code: string;

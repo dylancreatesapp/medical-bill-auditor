@@ -75,7 +75,7 @@ export default function BillDetailPage() {
       });
 
       if (!response.ok) throw new Error('Audit failed');
-      const result = await response.json();
+      await response.json();
 
       // Refresh bill data
       const billResponse = await fetch(`/api/bills?id=${billId}`);

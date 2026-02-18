@@ -23,32 +23,18 @@ This tool helps you **identify and dispute** these issues with confidence, using
 
 ## Quick Start
 
-### Prerequisites
-- Node.js 18+
-- npm or yarn
+👉 **[Read QUICKSTART.md for step-by-step instructions](QUICKSTART.md)**
 
-### Run Locally
-
+### Local (5 minutes)
 ```bash
-# 1. Clone and install
-git clone <this-repo>
-cd medical-bill-auditor
-npm install
-
-# 2. Set up database
-npm run db:push
-
-# 3. Start development server
-npm run dev
+npm install && npm run db:push && npm run dev
+# Visit http://localhost:3000
 ```
 
-Visit `http://localhost:3000` and upload your first bill.
-
-### Run with Docker
-
+### Docker (2 minutes)
 ```bash
-docker build -t medical-bill-auditor .
-docker run -p 3000:3000 medical-bill-auditor
+docker-compose up -d
+# Visit http://localhost:3000
 ```
 
 ## How It Works

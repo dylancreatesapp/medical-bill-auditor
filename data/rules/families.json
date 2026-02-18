@@ -1,0 +1,28 @@
+{
+  "families": [
+    {
+      "id": "evaluation-mgmt-family",
+      "name": "Evaluation & Management",
+      "orderedCodes": ["99211", "99212", "99213", "99214", "99215"],
+      "notes": "Office visit codes ordered by complexity (99211 = minimal, 99215 = high complexity)"
+    },
+    {
+      "id": "knee-arthroscopy-family",
+      "name": "Knee Arthroscopy Procedures",
+      "orderedCodes": ["29881", "29882", "29883", "29884", "29885", "29886"],
+      "notes": "Ordered by procedure complexity and components"
+    },
+    {
+      "id": "cataract-surgery-family",
+      "name": "Cataract Surgery",
+      "orderedCodes": ["66982", "66983", "66984"],
+      "notes": "Ordered by IOL type and surgical complexity"
+    },
+    {
+      "id": "physical-therapy-family",
+      "name": "Physical Therapy",
+      "orderedCodes": ["97110", "97112", "97116", "97161", "97162", "97163"],
+      "notes": "PT treatment codes ordered by complexity"
+    }
+  ]
+}

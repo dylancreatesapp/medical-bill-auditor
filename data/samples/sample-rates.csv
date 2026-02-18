@@ -1,0 +1,11 @@
+code,description,region,minCents,medianCents,maxCents,source
+99213,Office visit - established patient - low complexity,National,7500,12500,18000,CMS 2024
+99214,Office visit - established patient - moderate complexity,National,11000,18000,25000,CMS 2024
+99215,Office visit - established patient - high complexity,National,15000,22000,32000,CMS 2024
+70450,Head CT - without contrast,National,25000,35000,50000,CMS 2024
+73610,Ankle radiographs - three views,National,3000,5000,9000,CMS 2024
+80053,Comprehensive metabolic panel,National,2000,3500,6000,Quest Diagnostics 2024
+85025,Complete blood count with differential,National,1500,2500,4500,Quest Diagnostics 2024
+27447,Total knee arthroplasty,National,500000,550000,650000,CMS 2024
+20610,Arthrocentesis - major joint,National,20000,30000,45000,CMS 2024
+29881,Knee arthroscopy - diagnostic,National,80000,100000,130000,CMS 2024

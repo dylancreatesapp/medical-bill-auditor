@@ -33,7 +33,10 @@ export default function Home() {
       });
 
       if (!response.ok) {
-        throw new Error('Upload failed');
+        // Read the actual error from server response
+        const errorData = await response.json().catch(() => ({}));
+        const errorMsg = errorData.error || `Upload failed (${response.status})`;
+        throw new Error(errorMsg);
       }
 
       const data = await response.json();
@@ -44,7 +47,9 @@ export default function Home() {
         window.location.href = `/bills/${data.id}`;
       }, 1000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      const msg = err instanceof Error ? err.message : 'Upload failed';
+      console.error('Upload error details:', msg);
+      setError(msg);
     } finally {
       setUploading(false);
     }

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { parseCSV, validateLineItem, parsePDFToText } from '@/lib/parser';
 
+// CRITICAL: Force Node.js runtime for pdf-parse and file handling
+export const runtime = 'nodejs';
+
 function getFileType(filename: string): 'csv' | 'pdf' | 'unknown' {
   const ext = filename.toLowerCase().split('.').pop() || '';
   if (ext === 'csv') return 'csv';
@@ -32,71 +35,100 @@ export async function POST(request: NextRequest) {
     }
 
     // Read file content
-    const buffer = Buffer.from(await file.arrayBuffer());
+    console.log(`📤 Upload started: ${filename} (${file.size} bytes, type: ${fileType})`);
+    
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    console.log(`📦 Buffer created: ${buffer.length} bytes`);
+    
     let content = '';
 
     // Extract text based on file type
     try {
       if (fileType === 'csv') {
+        console.log(`📄 Processing CSV file...`);
         content = buffer.toString('utf-8');
       } else if (fileType === 'pdf') {
-        console.log(`Extracting text from PDF: ${filename}`);
+        console.log(`📄 Processing PDF file: ${filename}`);
         content = await parsePDFToText(buffer);
       }
+      console.log(`✅ Text extraction complete: ${content.length} chars extracted`);
     } catch (extractError) {
       const errorMsg = extractError instanceof Error ? extractError.message : 'Failed to extract text from file';
-      console.error(`Text extraction failed for ${filename}:`, errorMsg);
+      console.error(`❌ Text extraction failed for ${filename}:`, errorMsg);
       return NextResponse.json(
-        { error: errorMsg },
+        { 
+          error: errorMsg,
+          step: 'text_extraction',
+          fileSize: file.size,
+          fileType: fileType
+        },
         { status: 400 }
       );
     }
 
     if (!content.trim()) {
+      console.warn(`⚠️ No content extracted from ${filename}`);
       return NextResponse.json(
-        { error: 'No text content could be extracted from the file. Ensure the file is readable and contains medical billing information.' },
+        { 
+          error: 'No text content could be extracted from the file. The PDF may be image-only (scanned). Try converting to PDF with better quality or upload as CSV.',
+          step: 'empty_content',
+          extractedLength: content.length
+        },
         { status: 400 }
       );
     }
 
-    console.log(`Extracted content length: ${content.length}`);
-    console.log(`First 500 chars: ${content.substring(0, 500)}`);
+    console.log(`📊 Content stats: ${content.length} chars, ${content.split('\n').length} lines`);
 
     // Parse extracted text as CSV-like format
     let parsedItems: any[] = [];
     parsedItems = parseCSV(content);
 
-    console.log(`Parsed items: ${parsedItems.length}`);
+    console.log(`✅ CSV parsing complete: ${parsedItems.length} items found`);
     if (parsedItems.length > 0) {
-      console.log(`First item:`, parsedItems[0]);
+      console.log(`First item:`, JSON.stringify(parsedItems[0], null, 2));
     }
 
     if (parsedItems.length === 0) {
+      console.warn(`⚠️ No items parsed from ${filename}`);
       return NextResponse.json(
-        { error: 'No line items could be extracted from the file. Ensure the file contains a table with medical codes and charges.' },
+        { 
+          error: 'No line items could be extracted from the file. Ensure the file contains a table with medical codes and charges.',
+          step: 'no_items_parsed',
+          contentSample: content.substring(0, 200)
+        },
         { status: 400 }
       );
     }
 
     // Validate items
+    console.log(`🔍 Validating ${parsedItems.length} items...`);
     const validItems = parsedItems.filter(item => {
       const errors = validateLineItem(item);
       if (errors.length > 0) {
-        console.log(`Item validation errors for ${item.code}:`, errors);
+        console.warn(`  ❌ Item ${item.code}: ${errors.join(', ')}`);
       }
       return errors.length === 0;
     });
 
-    console.log(`Valid items after validation: ${validItems.length}`);
+    console.log(`✅ Validation complete: ${validItems.length}/${parsedItems.length} valid items`);
 
     if (validItems.length === 0) {
+      console.error(`❌ No valid items after validation`);
       return NextResponse.json(
-        { error: 'No valid line items after validation. Check that codes and charges are properly formatted.' },
+        { 
+          error: 'No valid line items after validation. Check that codes and charges are properly formatted.',
+          step: 'validation_failed',
+          invalidItemCount: parsedItems.length,
+          validItemCount: validItems.length
+        },
         { status: 400 }
       );
     }
 
     // Create bill in database
+    console.log(`💾 Creating bill in database with ${validItems.length} items...`);
     const bill = await prisma.bill.create({
       data: {
         filename,
@@ -121,6 +153,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    console.log(`✅ Bill created successfully: ID=${bill.id}, items=${bill.lineItems.length}`);
     return NextResponse.json({
       id: bill.id,
       filename: bill.filename,
@@ -128,9 +161,14 @@ export async function POST(request: NextRequest) {
       message: `Bill uploaded with ${bill.lineItems.length} line items`,
     });
   } catch (error) {
-    console.error('Upload error:', error);
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    console.error('❌ Upload error:', errorMsg, error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Failed to process upload' },
+      { 
+        error: errorMsg,
+        step: 'general_error',
+        timestamp: new Date().toISOString()
+      },
       { status: 500 }
     );
   }

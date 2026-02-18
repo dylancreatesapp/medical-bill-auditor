@@ -1,6 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { parseCSV, validateLineItem } from '@/lib/parser';
+import { parseCSV, validateLineItem, parsePDFToText, parseImageToText } from '@/lib/parser';
+
+function getFileType(filename: string): 'csv' | 'pdf' | 'image' | 'unknown' {
+  const ext = filename.toLowerCase().split('.').pop() || '';
+  if (ext === 'csv') return 'csv';
+  if (ext === 'pdf') return 'pdf';
+  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'tiff'].includes(ext)) return 'image';
+  return 'unknown';
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,33 +23,49 @@ export async function POST(request: NextRequest) {
     }
 
     const filename = file.name;
-    const fileType = filename.endsWith('.csv') ? 'csv' : filename.endsWith('.pdf') ? 'pdf' : 'unknown';
+    const fileType = getFileType(filename);
 
-    if (fileType === 'pdf') {
+    if (!['csv', 'pdf', 'image'].includes(fileType)) {
       return NextResponse.json(
-        { error: 'PDF files are not yet supported. Please convert your PDF to CSV format and upload again. You can extract line items from your bill PDF and save as CSV using Excel, Google Sheets, or similar tools.' },
-        { status: 400 }
-      );
-    }
-
-    if (fileType !== 'csv') {
-      return NextResponse.json(
-        { error: 'Only CSV files are supported' },
+        { error: 'Unsupported file format. Supported formats: CSV, PDF, JPG, PNG, GIF, BMP, WEBP, TIFF' },
         { status: 400 }
       );
     }
 
     // Read file content
     const buffer = Buffer.from(await file.arrayBuffer());
-    const content = buffer.toString('utf-8');
+    let content = '';
 
-    // Parse CSV
+    // Extract text based on file type
+    try {
+      if (fileType === 'csv') {
+        content = buffer.toString('utf-8');
+      } else if (fileType === 'pdf') {
+        content = await parsePDFToText(buffer);
+      } else if (fileType === 'image') {
+        content = await parseImageToText(buffer);
+      }
+    } catch (extractError) {
+      return NextResponse.json(
+        { error: extractError instanceof Error ? extractError.message : 'Failed to extract text from file' },
+        { status: 400 }
+      );
+    }
+
+    if (!content.trim()) {
+      return NextResponse.json(
+        { error: 'No text content could be extracted from the file. Ensure the file is readable and contains medical billing information.' },
+        { status: 400 }
+      );
+    }
+
+    // Parse extracted text as CSV-like format
     let parsedItems: any[] = [];
     parsedItems = parseCSV(content);
 
     if (parsedItems.length === 0) {
       return NextResponse.json(
-        { error: 'No line items could be extracted from the file' },
+        { error: 'No line items could be extracted from the file. Ensure the file contains a table with medical codes and charges.' },
         { status: 400 }
       );
     }
@@ -54,7 +78,7 @@ export async function POST(request: NextRequest) {
 
     if (validItems.length === 0) {
       return NextResponse.json(
-        { error: 'No valid line items after validation' },
+        { error: 'No valid line items after validation. Check that codes and charges are properly formatted.' },
         { status: 400 }
       );
     }
@@ -64,7 +88,7 @@ export async function POST(request: NextRequest) {
       data: {
         filename,
         fileType,
-        notes: `Imported from ${fileType.toUpperCase()} file`,
+        notes: `Imported from ${fileType.charAt(0).toUpperCase() + fileType.slice(1)} file`,
         lineItems: {
           createMany: {
             data: validItems.map(item => ({
@@ -93,7 +117,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('Upload error:', error);
     return NextResponse.json(
-      { error: 'Failed to process upload' },
+      { error: error instanceof Error ? error.message : 'Failed to process upload' },
       { status: 500 }
     );
   }

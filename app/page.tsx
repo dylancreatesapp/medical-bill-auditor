@@ -75,12 +75,12 @@ export default function Home() {
                 {file ? file.name : 'Choose or drag a file'}
               </div>
               <div className="text-gray-600 text-sm mb-4">
-                Supported: CSV, PDF, or manual entry
+                Supported: CSV format (convert PDF to CSV first)
               </div>
               <input
                 type="file"
                 onChange={handleFileChange}
-                accept=".csv,.pdf"
+                accept=".csv"
                 className="hidden"
               />
             </label>

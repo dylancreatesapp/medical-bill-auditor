@@ -5,8 +5,20 @@ import {
   detectPriceOutliers,
   BundleGroup,
   CodeFamily,
+  RateEntry,
 } from '@/lib/detection';
-import { LineItem, RateEntry } from '@prisma/client';
+
+type LineItem = {
+  id: string;
+  billId: string;
+  serviceDate: Date;
+  code: string;
+  codeType: string;
+  modifier: string | null;
+  description: string;
+  units: number;
+  chargeCents: bigint;
+};
 
 describe('Detection Engine', () => {
   describe('detectDuplicates', () => {
@@ -193,14 +205,10 @@ describe('Detection Engine', () => {
 
       const rates: RateEntry[] = [
         {
-          id: '1',
-          rateTableId: 'table1',
           code: '99214',
-          description: 'Office visit',
           minCents: BigInt(11000),
           medianCents: BigInt(18000),
           maxCents: BigInt(25000),
-          source: 'CMS',
         },
       ];
 
@@ -226,14 +234,10 @@ describe('Detection Engine', () => {
 
       const rates: RateEntry[] = [
         {
-          id: '1',
-          rateTableId: 'table1',
           code: '99214',
-          description: 'Office visit',
           minCents: BigInt(11000),
           medianCents: BigInt(18000),
           maxCents: BigInt(25000),
-          source: 'CMS',
         },
       ];
 

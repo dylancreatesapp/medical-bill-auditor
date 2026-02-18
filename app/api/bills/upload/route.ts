@@ -17,9 +17,16 @@ export async function POST(request: NextRequest) {
     const filename = file.name;
     const fileType = filename.endsWith('.csv') ? 'csv' : filename.endsWith('.pdf') ? 'pdf' : 'unknown';
 
-    if (!['csv', 'pdf'].includes(fileType)) {
+    if (fileType === 'pdf') {
       return NextResponse.json(
-        { error: 'Only CSV and PDF files are supported' },
+        { error: 'PDF files are not yet supported. Please convert your PDF to CSV format and upload again. You can extract line items from your bill PDF and save as CSV using Excel, Google Sheets, or similar tools.' },
+        { status: 400 }
+      );
+    }
+
+    if (fileType !== 'csv') {
+      return NextResponse.json(
+        { error: 'Only CSV files are supported' },
         { status: 400 }
       );
     }
@@ -28,15 +35,9 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer());
     const content = buffer.toString('utf-8');
 
-    // Parse based on file type
+    // Parse CSV
     let parsedItems: any[] = [];
-    if (fileType === 'csv') {
-      parsedItems = parseCSV(content);
-    } else if (fileType === 'pdf') {
-      // For PDF, we'll do basic text extraction
-      // In production, use pdf-parse or similar
-      parsedItems = parseCSV(content); // Simple fallback
-    }
+    parsedItems = parseCSV(content);
 
     if (parsedItems.length === 0) {
       return NextResponse.json(

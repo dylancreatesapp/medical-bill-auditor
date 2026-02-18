@@ -82,18 +82,18 @@ export async function POST(request: NextRequest) {
     // Calculate summary
     const summary = {
       totalLineItems: bill.lineItems.length,
-      totalChargeCents: bill.lineItems.reduce((sum, item) => sum + item.chargeCents, BigInt(0)),
+      totalChargeCents: bill.lineItems.reduce((sum: bigint, item: typeof bill.lineItems[0]) => sum + item.chargeCents, BigInt(0)),
       findingsCount: savedFindings.length,
       findingsByType: {
-        duplicate: savedFindings.filter(f => f.type === 'duplicate').length,
-        unbundling: savedFindings.filter(f => f.type === 'unbundling').length,
-        upcoding: savedFindings.filter(f => f.type === 'upcoding').length,
-        price_outlier: savedFindings.filter(f => f.type === 'price_outlier').length,
+        duplicate: savedFindings.filter((f: typeof savedFindings[0]) => f.type === 'duplicate').length,
+        unbundling: savedFindings.filter((f: typeof savedFindings[0]) => f.type === 'unbundling').length,
+        upcoding: savedFindings.filter((f: typeof savedFindings[0]) => f.type === 'upcoding').length,
+        price_outlier: savedFindings.filter((f: typeof savedFindings[0]) => f.type === 'price_outlier').length,
       },
-      estimatedTotalSavingsMinCents: savedFindings.reduce((sum, f) => {
+      estimatedTotalSavingsMinCents: savedFindings.reduce((sum: number, f: typeof savedFindings[0]) => {
         return sum + (f.estimatedSavingsMinCents ? Number(f.estimatedSavingsMinCents) : 0);
       }, 0),
-      estimatedTotalSavingsMaxCents: savedFindings.reduce((sum, f) => {
+      estimatedTotalSavingsMaxCents: savedFindings.reduce((sum: number, f: typeof savedFindings[0]) => {
         return sum + (f.estimatedSavingsMaxCents ? Number(f.estimatedSavingsMaxCents) : 0);
       }, 0),
     };

@@ -1,4 +1,10 @@
-import { LineItem, RateEntry } from '@prisma/client';
+export interface LineItem {
+  id: string;
+  code: string;
+  serviceDate: Date | null;
+  units: number;
+  chargeCents: bigint;
+}
 
 export interface DetectionFinding {
   lineItemId?: string;
@@ -109,6 +115,13 @@ export interface CodeFamily {
   name: string;
   orderedCodes: string[]; // From lowest to highest level
   notes?: string;
+}
+
+export interface RateEntry {
+  code: string;
+  minCents: bigint;
+  medianCents: bigint;
+  maxCents: bigint;
 }
 
 export function detectUpcoding(

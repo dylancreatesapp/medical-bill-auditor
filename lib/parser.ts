@@ -37,6 +37,12 @@ export function parseCSV(content: string): ParsedLineItem[] {
       const charge = parseFloat(parts[parts.length - 1] || '0');
       const chargeCents = Math.round(charge * 100);
 
+      // Skip if charge is invalid (NaN or 0)
+      if (isNaN(chargeCents) || chargeCents <= 0) {
+        console.warn(`Skipping line ${i}: invalid or zero charge`);
+        continue;
+      }
+
       const units = parts.length > 3 ? parseFloat(parts[parts.length - 2] || '1') : 1;
 
       items.push({

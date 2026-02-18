@@ -59,9 +59,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    console.log(`Extracted content length: ${content.length}`);
+    console.log(`First 500 chars: ${content.substring(0, 500)}`);
+
     // Parse extracted text as CSV-like format
     let parsedItems: any[] = [];
     parsedItems = parseCSV(content);
+
+    console.log(`Parsed items: ${parsedItems.length}`);
+    if (parsedItems.length > 0) {
+      console.log(`First item:`, parsedItems[0]);
+    }
 
     if (parsedItems.length === 0) {
       return NextResponse.json(
@@ -73,8 +81,13 @@ export async function POST(request: NextRequest) {
     // Validate items
     const validItems = parsedItems.filter(item => {
       const errors = validateLineItem(item);
+      if (errors.length > 0) {
+        console.log(`Item validation errors for ${item.code}:`, errors);
+      }
       return errors.length === 0;
     });
+
+    console.log(`Valid items after validation: ${validItems.length}`);
 
     if (validItems.length === 0) {
       return NextResponse.json(

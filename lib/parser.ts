@@ -12,6 +12,7 @@ export interface ParsedLineItem {
  * Parse CSV content from file or text
  * Expected format: serviceDate, code, description, units, charge
  * Dates can be empty, codes are required
+ * Handles: comma-separated, tab-separated, multi-space separated
  */
 export function parseCSV(content: string): ParsedLineItem[] {
   const lines = content.trim().split('\n');
@@ -19,7 +20,7 @@ export function parseCSV(content: string): ParsedLineItem[] {
 
   // Skip header if present
   let startIdx = 0;
-  if (lines[0] && lines[0].toLowerCase().includes('code')) {
+  if (lines[0] && (lines[0].toLowerCase().includes('code') || lines[0].toLowerCase().includes('service'))) {
     startIdx = 1;
   }
 
@@ -27,30 +28,78 @@ export function parseCSV(content: string): ParsedLineItem[] {
     const line = lines[i].trim();
     if (!line) continue;
 
-    const parts = line.split(',').map(p => p.trim());
+    // Try different delimiters: comma, tab, or multiple spaces
+    let parts: string[] = [];
+    if (line.includes('\t')) {
+      parts = line.split('\t').map(p => p.trim());
+    } else if (line.includes(',')) {
+      parts = line.split(',').map(p => p.trim());
+    } else {
+      // Try multi-space delimiter
+      parts = line.split(/\s{2,}/).map(p => p.trim());
+    }
+    
     if (parts.length < 2) continue; // Need at least code and charge
 
     try {
-      const code = parts[1]?.toUpperCase() || '';
-      if (!code) continue;
+      // Try to find code and charge in the parts
+      // Code is typically numeric (5 digits for CPT) or alphanumeric (HCPCS)
+      let code = '';
+      let codeIdx = -1;
+      let charge = 0;
+      let chargeIdx = -1;
 
-      const charge = parseFloat(parts[parts.length - 1] || '0');
+      // Find code (first column that looks like a medical code)
+      for (let j = 0; j < Math.min(3, parts.length); j++) {
+        const part = parts[j];
+        if (/^\d{5}$|^[A-Z]\d{4}[A-Z]?$|^[A-Z]{2}\d{4}$/.test(part)) {
+          code = part.toUpperCase();
+          codeIdx = j;
+          break;
+        }
+      }
+
+      if (!code) continue; // Skip if no valid code found
+
+      // Find charge (first column that looks like a dollar amount)
+      for (let j = Math.max(0, codeIdx + 1); j < parts.length; j++) {
+        const part = parts[j];
+        const num = parseFloat(part.replace(/[$,]/g, ''));
+        if (!isNaN(num) && num > 0) {
+          charge = num;
+          chargeIdx = j;
+          break;
+        }
+      }
+
+      if (charge <= 0) continue; // Skip if no valid charge
+
       const chargeCents = Math.round(charge * 100);
-
-      // Skip if charge is invalid (NaN or 0)
       if (isNaN(chargeCents) || chargeCents <= 0) {
         console.warn(`Skipping line ${i}: invalid or zero charge`);
         continue;
       }
 
-      const units = parts.length > 3 ? parseFloat(parts[parts.length - 2] || '1') : 1;
+      // Try to extract other fields
+      const serviceDate = codeIdx > 0 ? parseDate(parts[0]) : undefined;
+      const description = codeIdx + 1 < chargeIdx ? parts[codeIdx + 1] : undefined;
+      let units = 1;
+      
+      // If there's a field between code and charge, try parsing as units
+      if (chargeIdx > codeIdx + 1) {
+        const unitStr = parts[codeIdx + 1];
+        const parsed = parseFloat(unitStr);
+        if (!isNaN(parsed) && parsed > 0) {
+          units = parsed;
+        }
+      }
 
       items.push({
-        serviceDate: parts[0] ? parseDate(parts[0]) : undefined,
+        serviceDate,
         code,
         codeType: detectCodeType(code),
-        description: parts[2] || undefined,
-        units: isNaN(units) ? 1 : units,
+        description,
+        units,
         chargeCents,
       });
     } catch (e) {
